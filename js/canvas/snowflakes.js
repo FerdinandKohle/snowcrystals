@@ -133,14 +133,15 @@
     '.cx-snowflakes.is-gallery .cx-snowflakes__cap{opacity:0}',
     // top left: the title with a small info button, a subtitle under it,
     // and the info box; all of it leaves with the caption for the gallery
-    '.cx-snowflakes__head{position:absolute;left:16px;top:14px;z-index:3;width:min(380px,calc(100% - 32px));transition:opacity ' + FADE_MS + 'ms ease}',
+    '.cx-snowflakes__head{position:absolute;left:16px;top:14px;z-index:3;width:min(380px,calc(100% - 72px));transition:opacity ' + FADE_MS + 'ms ease}',
     '.cx-snowflakes.is-gallery .cx-snowflakes__head{opacity:0;visibility:hidden}',
     '.cx-snowflakes__row{display:flex;align-items:center;gap:10px}',
     '.cx-snowflakes__title{margin:0;font:500 15px/1.4 var(--cx-font-mono);letter-spacing:.26em;text-transform:uppercase;color:var(--cx-steel)}',
     '.cx-snowflakes__sub{margin:4px 0 0;font:11px/1.4 var(--cx-font-mono);letter-spacing:.04em;color:var(--cx-steel);opacity:.8}',
-    '.cx-snowflakes__info{display:grid;place-items:center;width:18px;height:18px;padding:0;border:1px solid rgba(var(--cx-steel-rgb),.45);',
-    'border-radius:var(--cx-radius-pill);background:none;color:var(--cx-steel);font:500 11px/1 var(--cx-font-mono);cursor:pointer}',
-    '.cx-snowflakes__info:hover,.cx-snowflakes__info:focus-visible,.cx-snowflakes__info[aria-expanded="true"]{color:var(--cx-surface);border-color:var(--cx-surface);outline:none}',
+    // the info button: top right, like the buttons at the bottom right
+    '.cx-snowflakes__info{position:absolute;top:12px;right:12px;z-index:3;transition:color .2s,border-color .2s,opacity ' + FADE_MS + 'ms ease}',
+    '.cx-snowflakes__info[aria-expanded="true"]{color:var(--cx-surface);border-color:var(--cx-surface)}',
+    '.cx-snowflakes.is-gallery .cx-snowflakes__info{opacity:0;visibility:hidden}',
     // the info: over the whole screen, the text in a calm column in the middle
     '.cx-snowflakes__box{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:64px 24px;',
     'background:rgba(0,0,0,.93);overflow-y:auto;cursor:default;opacity:0;visibility:hidden;',
@@ -179,6 +180,8 @@
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5h2.5L7.5 2v10L4 9H1.5z"/>';
   var ICON_SOUND = SPEAKER + '<path d="M10 4.8a3.2 3.2 0 0 1 0 4.4M11.8 3a5.8 5.8 0 0 1 0 8"/></svg>';
   var ICON_MUTE = SPEAKER + '<path d="M10 5.2l3.2 3.6M13.2 5.2L10 8.8"/></svg>';
+  var ICON_INFO = '<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">' +
+    '<circle cx="7" cy="3" r="1.15"/><rect x="6.2" y="5.6" width="1.6" height="6.4" rx=".8"/></svg>';
   var ICON_CLOSE = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" ' +
     'stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>';
 
@@ -921,13 +924,12 @@
     title.textContent = 'Snowcrystals';
     var info = document.createElement('button');
     info.type = 'button';
-    info.className = 'cx-snowflakes__info';
-    info.textContent = 'i';
+    info.className = 'cx-snowflakes__btn cx-snowflakes__info';
+    info.innerHTML = ICON_INFO;
     info.setAttribute('aria-label', 'About Snowcrystals');
     info.setAttribute('aria-expanded', 'false');
     info.title = 'About';
     row.appendChild(title);
-    row.appendChild(info);
     var sub = document.createElement('p');
     sub.className = 'cx-snowflakes__sub';
     sub.textContent = 'explore the ephemeral beauty of snowflakes';
@@ -967,6 +969,7 @@
     head.appendChild(row);
     head.appendChild(sub);
     root.appendChild(head);
+    root.appendChild(info);
     root.appendChild(about);
     var intro = document.createElement('div');
     intro.className = 'cx-snowflakes__intro';
@@ -1347,6 +1350,7 @@
       sound.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (on && !ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
+        ac.onstatechange = onAudioState;
         master = ac.createGain();
         master.gain.value = 0;
         var comp = ac.createDynamicsCompressor(); // keeps chords from peaking
@@ -1369,18 +1373,70 @@
     }
 
     // Browsers keep a page silent until it's clicked, tapped or typed on:
-    // the first of those anywhere starts the music, if it's on.
-    function unlock() {
-      if (ac && soundOn && ac.state !== 'running') ac.resume().then(soundTick, function () {});
-      if (ac && ac.state === 'running') dropUnlock();
+    // the first of those anywhere starts the music, if it's on. On phones
+    // only some of them count (the end of a tap, a click), so all are
+    // listened to. iPhones also mute this kind of sound when the side
+    // switch is on silent, unless the page says it is media playback:
+    // audioSession where Safari has it (16.4+), otherwise a silent looping
+    // <audio>, started in the tap, which makes iOS treat it as playback.
+    var shush = null;
+    function asPlayback() {
+      if (navigator.audioSession) {
+        try { navigator.audioSession.type = 'playback'; } catch (e) { /* not allowed here */ }
+        return;
+      }
+      if (shush || !('ontouchend' in document)) return;
+      var n = 4000, wav = new DataView(new ArrayBuffer(44 + n)); // 0.5 s of 8 kHz silence
+      function str(o, t) { for (var i = 0; i < t.length; i++) wav.setUint8(o + i, t.charCodeAt(i)); }
+      str(0, 'RIFF'); wav.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+      wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+      wav.setUint32(24, 8000, true); wav.setUint32(28, 8000, true); wav.setUint16(32, 1, true);
+      wav.setUint16(34, 8, true); str(36, 'data'); wav.setUint32(40, n, true);
+      for (var j = 0; j < n; j++) wav.setUint8(44 + j, 128);
+      shush = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+      shush.loop = true;
+      shush.setAttribute('playsinline', '');
+      var played = shush.play();
+      if (played && played.catch) played.catch(function () {});
     }
-    var UNLOCK = ['pointerdown', 'keydown', 'touchend'];
+    var unlockArmed = false;
+    function unlock() {
+      if (!ac || !soundOn) return;
+      asPlayback();
+      if (ac.state !== 'running') {
+        // a moment of silence started inside the tap: older iOS needs it
+        var b = ac.createBufferSource();
+        b.buffer = ac.createBuffer(1, 1, 22050);
+        b.connect(ac.destination);
+        b.start(0);
+        ac.resume().then(soundTick, function () {});
+      }
+      if (ac.state === 'running') dropUnlock();
+    }
+    var UNLOCK = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+    function armUnlock() {
+      if (unlockArmed) return;
+      unlockArmed = true;
+      UNLOCK.forEach(function (e) { document.addEventListener(e, unlock, true); });
+    }
+    // A phone locking, a call or another app stops the audio: the next
+    // tap brings it back.
+    function onAudioState() {
+      if (soundOn && ac && ac.state !== 'running') armUnlock();
+    }
+    function onVisible() {
+      if (document.visibilityState === 'visible' && soundOn && ac && ac.state !== 'running') {
+        ac.resume().then(soundTick, function () {});
+        armUnlock();
+      }
+    }
     // the first of them also ends the opening words
     function begin() {
       root.classList.add('is-started');
       UNLOCK.forEach(function (e) { document.removeEventListener(e, begin, true); });
     }
     function dropUnlock() {
+      unlockArmed = false;
       UNLOCK.forEach(function (e) { document.removeEventListener(e, unlock, true); });
     }
 
@@ -1759,7 +1815,8 @@
     about.addEventListener('click', onBox);
     UNLOCK.forEach(function (e) { document.addEventListener(e, begin, true); });
     if (canSound) {
-      UNLOCK.forEach(function (e) { document.addEventListener(e, unlock, true); });
+      armUnlock();
+      document.addEventListener('visibilitychange', onVisible);
       setSound(true);
     }
     document.addEventListener('fullscreenchange', onFullChange);
@@ -1822,6 +1879,8 @@
         info.removeEventListener('click', onInfo);
         about.removeEventListener('click', onBox);
         dropUnlock();
+        document.removeEventListener('visibilitychange', onVisible);
+        if (shush) { shush.pause(); URL.revokeObjectURL(shush.src); }
         UNLOCK.forEach(function (e) { document.removeEventListener(e, begin, true); });
         clearInterval(musicTimer);
         clearTimeout(suspendT);
