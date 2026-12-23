@@ -131,11 +131,22 @@
     '.cx-snowflakes.is-gallery .cx-snowflakes__grid{opacity:1;visibility:visible;transition:opacity ' + FADE_MS + 'ms ease,visibility 0s}',
     '.cx-snowflakes__cap{transition:opacity ' + FADE_MS + 'ms ease}',
     '.cx-snowflakes.is-gallery .cx-snowflakes__cap{opacity:0}',
-    // the title, top left; it leaves with the caption for the gallery
-    '.cx-snowflakes__title{position:absolute;left:16px;top:14px;margin:0;pointer-events:none;',
-    'font:500 15px/1.4 var(--cx-font-mono);letter-spacing:.26em;text-transform:uppercase;color:var(--cx-steel);',
-    'transition:opacity ' + FADE_MS + 'ms ease}',
-    '.cx-snowflakes.is-gallery .cx-snowflakes__title{opacity:0}',
+    // top left: the title with a small info button, a subtitle under it,
+    // and the info box; all of it leaves with the caption for the gallery
+    '.cx-snowflakes__head{position:absolute;left:16px;top:14px;z-index:3;width:min(380px,calc(100% - 32px));transition:opacity ' + FADE_MS + 'ms ease}',
+    '.cx-snowflakes.is-gallery .cx-snowflakes__head{opacity:0;visibility:hidden}',
+    '.cx-snowflakes__row{display:flex;align-items:center;gap:10px}',
+    '.cx-snowflakes__title{margin:0;font:500 15px/1.4 var(--cx-font-mono);letter-spacing:.26em;text-transform:uppercase;color:var(--cx-steel)}',
+    '.cx-snowflakes__sub{margin:4px 0 0;font:11px/1.4 var(--cx-font-mono);letter-spacing:.04em;color:var(--cx-steel);opacity:.8}',
+    '.cx-snowflakes__info{display:grid;place-items:center;width:18px;height:18px;padding:0;border:1px solid rgba(var(--cx-steel-rgb),.45);',
+    'border-radius:var(--cx-radius-pill);background:none;color:var(--cx-steel);font:500 11px/1 var(--cx-font-mono);cursor:pointer}',
+    '.cx-snowflakes__info:hover,.cx-snowflakes__info:focus-visible,.cx-snowflakes__info[aria-expanded="true"]{color:var(--cx-surface);border-color:var(--cx-surface);outline:none}',
+    '.cx-snowflakes__box{margin-top:12px;padding:16px 18px;border:1px solid rgba(var(--cx-steel-rgb),.3);border-radius:var(--cx-radius-sm);',
+    'background:rgba(0,0,0,.86);font:12px/1.65 var(--cx-font-mono);color:var(--cx-steel);cursor:default}',
+    '.cx-snowflakes__box[hidden]{display:none}',
+    '.cx-snowflakes__box p{margin:0 0 10px}',
+    '.cx-snowflakes__box p:last-child{margin:0}',
+    '.cx-snowflakes__box p:first-child{color:var(--cx-surface)}',
     '.cx-snowflakes__grid button{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;aspect-ratio:1;border-radius:var(--cx-radius-sm)}',
     '.cx-snowflakes__grid img{display:block;width:100%;height:100%;opacity:.82;transition:opacity .4s,transform .4s}',
     '.cx-snowflakes__grid canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.82;display:none;pointer-events:none}',
@@ -897,10 +908,50 @@
     grid.setAttribute('role', 'list');
     root.appendChild(canvas);
     root.appendChild(cap);
+    var head = document.createElement('div');
+    head.className = 'cx-snowflakes__head';
+    var row = document.createElement('div');
+    row.className = 'cx-snowflakes__row';
     var title = document.createElement('h1');
     title.className = 'cx-snowflakes__title';
     title.textContent = 'Snowcrystals';
-    root.appendChild(title);
+    var info = document.createElement('button');
+    info.type = 'button';
+    info.className = 'cx-snowflakes__info';
+    info.textContent = 'i';
+    info.setAttribute('aria-label', 'About Snowcrystals');
+    info.setAttribute('aria-expanded', 'false');
+    info.title = 'About';
+    row.appendChild(title);
+    row.appendChild(info);
+    var sub = document.createElement('p');
+    sub.className = 'cx-snowflakes__sub';
+    sub.textContent = 'explore the ephemeral beauty of snowflakes';
+    var about = document.createElement('div');
+    about.className = 'cx-snowflakes__box';
+    about.id = 'cx-snowflakes-about-' + Math.random().toString(36).slice(2, 8);
+    about.hidden = true;
+    info.setAttribute('aria-controls', about.id);
+    function para(parts) {
+      var p = document.createElement('p');
+      parts.forEach(function (x) { p.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+      about.appendChild(p);
+    }
+    var bentley = document.createElement('a');
+    bentley.className = 'cx-snowflakes__who';
+    bentley.href = 'https://en.wikipedia.org/wiki/Wilson_Bentley';
+    bentley.target = '_blank';
+    bentley.rel = 'noopener';
+    bentley.textContent = 'Wilson A. Bentley';
+    para(['An interactive exploration of the ephemeral beauty of snowflakes. Each snowflake is unique and fleeting: ' +
+      'hover or click to watch it disappear, making room for another to emerge. A quiet reflection on impermanence, ' +
+      'uniqueness, and the beauty of things that exist only for a moment.']);
+    para(['Photographs: ', bentley, ' (1865\u20131931), Snow Crystal Photomicrographs (1885\u20131931).']);
+    para(['Collection acquired: 1903, when Bentley donated 500 snowflake photographs to the Smithsonian Institution.']);
+    head.appendChild(row);
+    head.appendChild(sub);
+    head.appendChild(about);
+    root.appendChild(head);
     var intro = document.createElement('div');
     intro.className = 'cx-snowflakes__intro';
     intro.textContent = 'Touch to melt';
@@ -1340,7 +1391,23 @@
     }
 
     // A click melts from where it landed; Enter, from a random side.
+    // ---- info box ----------------------------------------------------------
+    var infoOpen = false;
+    function setInfo(on) {
+      infoOpen = on;
+      about.hidden = !on;
+      info.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    function onInfo(ev) {
+      ev.stopPropagation(); // not a touch on the flake
+      setInfo(!infoOpen);
+    }
+    function onBox(ev) {
+      ev.stopPropagation(); // reading or clicking in it melts nothing
+    }
+
     function onClick(ev) {
+      if (infoOpen) { setInfo(false); return; } // a click beside the box closes it
       if (gallery || paused) return; // paused: nothing melts
       var from = ev && ev.type === 'click' && ev.detail ? nearFlake(ev) : null;
       ask(from); // a merge, or the melting itself: ignored
@@ -1523,6 +1590,7 @@
     // and the picked flake grows once the screen is dark.
     function setGallery(on, quiet) {
       if (on === gallery || leaving) return;
+      if (on) setInfo(false);
       var now = performance.now();
       btn.innerHTML = on ? ICON_CLOSE : ICON_GRID;
       btn.setAttribute('aria-label', on ? 'Close the snowflakes' : 'Show all snowflakes');
@@ -1650,7 +1718,8 @@
     }
 
     function onKey(ev) {
-      if (ev.key === 'Escape' && gallery) { ev.preventDefault(); setGallery(false); }
+      if (ev.key === 'Escape' && infoOpen) { ev.preventDefault(); setInfo(false); }
+      else if (ev.key === 'Escape' && gallery) { ev.preventDefault(); setGallery(false); }
       else if (gallery) return;
       else if (ev.key === ' ') { ev.preventDefault(); togglePause(); }
       else if (ev.key === 'Enter' && ev.target === root) { ev.preventDefault(); onClick(); }
@@ -1665,6 +1734,8 @@
     btn.addEventListener('click', onBtn);
     full.addEventListener('click', onFull);
     sound.addEventListener('click', onSound);
+    info.addEventListener('click', onInfo);
+    about.addEventListener('click', onBox);
     UNLOCK.forEach(function (e) { document.addEventListener(e, begin, true); });
     if (canSound) {
       UNLOCK.forEach(function (e) { document.addEventListener(e, unlock, true); });
@@ -1727,6 +1798,8 @@
         btn.removeEventListener('click', onBtn);
         full.removeEventListener('click', onFull);
         sound.removeEventListener('click', onSound);
+        info.removeEventListener('click', onInfo);
+        about.removeEventListener('click', onBox);
         dropUnlock();
         UNLOCK.forEach(function (e) { document.removeEventListener(e, begin, true); });
         clearInterval(musicTimer);
