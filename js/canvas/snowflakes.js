@@ -141,12 +141,16 @@
     '.cx-snowflakes__info{display:grid;place-items:center;width:18px;height:18px;padding:0;border:1px solid rgba(var(--cx-steel-rgb),.45);',
     'border-radius:var(--cx-radius-pill);background:none;color:var(--cx-steel);font:500 11px/1 var(--cx-font-mono);cursor:pointer}',
     '.cx-snowflakes__info:hover,.cx-snowflakes__info:focus-visible,.cx-snowflakes__info[aria-expanded="true"]{color:var(--cx-surface);border-color:var(--cx-surface);outline:none}',
-    '.cx-snowflakes__box{margin-top:12px;padding:16px 18px;border:1px solid rgba(var(--cx-steel-rgb),.3);border-radius:var(--cx-radius-sm);',
-    'background:rgba(0,0,0,.86);font:12px/1.65 var(--cx-font-mono);color:var(--cx-steel);cursor:default}',
-    '.cx-snowflakes__box[hidden]{display:none}',
-    '.cx-snowflakes__box p{margin:0 0 10px}',
-    '.cx-snowflakes__box p:last-child{margin:0}',
-    '.cx-snowflakes__box p:first-child{color:var(--cx-surface)}',
+    // the info: over the whole screen, the text in a calm column in the middle
+    '.cx-snowflakes__box{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:64px 24px;',
+    'background:rgba(0,0,0,.93);overflow-y:auto;cursor:default;opacity:0;visibility:hidden;',
+    'transition:opacity .5s ease,visibility 0s linear .5s}',
+    '.cx-snowflakes.is-about .cx-snowflakes__box{opacity:1;visibility:visible;transition:opacity .5s ease,visibility 0s}',
+    '.cx-snowflakes__boxin{max-width:520px;margin:auto;font:13px/1.75 var(--cx-font-mono);color:var(--cx-steel)}',
+    '.cx-snowflakes__boxin p{margin:0 0 16px}',
+    '.cx-snowflakes__boxin p:last-child{margin:0}',
+    '.cx-snowflakes__boxin p:first-child{color:var(--cx-surface);font-size:15px;line-height:1.7;margin-bottom:28px}',
+    '.cx-snowflakes__boxx{position:absolute;right:12px;bottom:12px}',
     '.cx-snowflakes__grid button{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;aspect-ratio:1;border-radius:var(--cx-radius-sm)}',
     '.cx-snowflakes__grid img{display:block;width:100%;height:100%;opacity:.82;transition:opacity .4s,transform .4s}',
     '.cx-snowflakes__grid canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.82;display:none;pointer-events:none}',
@@ -930,12 +934,24 @@
     var about = document.createElement('div');
     about.className = 'cx-snowflakes__box';
     about.id = 'cx-snowflakes-about-' + Math.random().toString(36).slice(2, 8);
-    about.hidden = true;
+    about.setAttribute('role', 'dialog');
+    about.setAttribute('aria-label', 'About Snowcrystals');
+    about.setAttribute('aria-hidden', 'true');
     info.setAttribute('aria-controls', about.id);
+    var aboutIn = document.createElement('div');
+    aboutIn.className = 'cx-snowflakes__boxin';
+    var aboutX = document.createElement('button'); // where the other buttons are
+    aboutX.type = 'button';
+    aboutX.className = 'cx-snowflakes__btn cx-snowflakes__boxx';
+    aboutX.innerHTML = ICON_CLOSE;
+    aboutX.setAttribute('aria-label', 'Close');
+    aboutX.title = 'Close';
+    about.appendChild(aboutIn);
+    about.appendChild(aboutX);
     function para(parts) {
       var p = document.createElement('p');
       parts.forEach(function (x) { p.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
-      about.appendChild(p);
+      aboutIn.appendChild(p);
     }
     var bentley = document.createElement('a');
     bentley.className = 'cx-snowflakes__who';
@@ -950,8 +966,8 @@
     para(['Collection acquired: 1903, when Bentley donated 500 snowflake photographs to the Smithsonian Institution.']);
     head.appendChild(row);
     head.appendChild(sub);
-    head.appendChild(about);
     root.appendChild(head);
+    root.appendChild(about);
     var intro = document.createElement('div');
     intro.className = 'cx-snowflakes__intro';
     intro.textContent = 'Touch to melt';
@@ -1394,16 +1410,21 @@
     // ---- info box ----------------------------------------------------------
     var infoOpen = false;
     function setInfo(on) {
+      if (on === infoOpen) return;
       infoOpen = on;
-      about.hidden = !on;
+      root.classList.toggle('is-about', on);
+      about.setAttribute('aria-hidden', on ? 'false' : 'true');
       info.setAttribute('aria-expanded', on ? 'true' : 'false');
+      (on ? aboutX : info).focus({ preventScroll: true });
     }
     function onInfo(ev) {
       ev.stopPropagation(); // not a touch on the flake
       setInfo(!infoOpen);
     }
+    // The × or a click outside the text closes it; nothing in it melts a flake.
     function onBox(ev) {
-      ev.stopPropagation(); // reading or clicking in it melts nothing
+      ev.stopPropagation();
+      if (aboutX.contains(ev.target) || !aboutIn.contains(ev.target)) setInfo(false);
     }
 
     function onClick(ev) {
