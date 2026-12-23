@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Snowcrystals: Wilson A. Bentley's snow crystal photographs, melting and
+     crystallising, with music composed as it plays. Everything happens in
+     js/canvas/snowflakes.js; this page only frames it. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Snowcrystals</title>
+  <meta name="description" content="Wilson A. Bentley's snow crystal photographs, melting and crystallising, with music composed as it plays.">
+  <link rel="icon" href="media/snowflakes/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="media/snowflakes/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="media/snowflakes/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* the few shared values the script's styles use */
+    :root {
+      --cx-steel: #76858B;
+      --cx-steel-rgb: 118, 133, 139;
+      --cx-surface: #FFFFFF;
+      --cx-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --cx-radius-sm: 8px;
+      --cx-radius-pill: 999px;
+    }
+    html, body { margin: 0; height: 100%; background: #000; }
+  </style>
+</head>
+<body>
+  <div id="snowcrystals" class="cx-snowflakes-page"></div>
+  <script src="js/canvas/snowflakes.js"></script>
+  <script>window.CXCanvasProjects.snowflakes(document.getElementById('snowcrystals'));</script>
+</body>
+</html>
