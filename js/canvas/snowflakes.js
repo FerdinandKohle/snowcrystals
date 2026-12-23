@@ -151,7 +151,7 @@
     '.cx-snowflakes__boxin p{margin:0 0 16px}',
     '.cx-snowflakes__boxin p:last-child{margin:0}',
     '.cx-snowflakes__boxin p:first-child{color:var(--cx-surface);font-size:15px;line-height:1.7;margin-bottom:28px}',
-    '.cx-snowflakes__boxx{position:absolute;right:12px;bottom:12px}',
+    '.cx-snowflakes__boxx{position:absolute;right:12px;top:12px}', // where the info button was
     '.cx-snowflakes__grid button{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;aspect-ratio:1;border-radius:var(--cx-radius-sm)}',
     '.cx-snowflakes__grid img{display:block;width:100%;height:100%;opacity:.82;transition:opacity .4s,transform .4s}',
     '.cx-snowflakes__grid canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.82;display:none;pointer-events:none}',
@@ -942,7 +942,7 @@
     info.setAttribute('aria-controls', about.id);
     var aboutIn = document.createElement('div');
     aboutIn.className = 'cx-snowflakes__boxin';
-    var aboutX = document.createElement('button'); // where the other buttons are
+    var aboutX = document.createElement('button'); // in the info button's place
     aboutX.type = 'button';
     aboutX.className = 'cx-snowflakes__btn cx-snowflakes__boxx';
     aboutX.innerHTML = ICON_CLOSE;
