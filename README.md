@@ -1,8 +1,12 @@
 # Snowcrystals
 
-Wilson A. Bentley's snow crystal photographs, one at a time: touch one and it
-melts, and the next crystallises in its place. A piano plays music composed as
-it goes; each flake has its own short tune.
+An interactive exploration of the ephemeral beauty of snowflakes. Each
+snowflake is unique and fleeting: hover or click to watch it disappear, making
+room for another to emerge. A quiet reflection on impermanence, uniqueness, and
+the beauty of things that exist only for a moment.
+
+The photographs are Wilson A. Bentley's; a piano plays music composed as it
+goes, and each flake has its own short tune.
 
 Open `index.html` through a web server (for example `python3 -m http.server`
 in this folder, then http://localhost:8000); opened straight from the disk,
